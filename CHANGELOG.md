@@ -2,6 +2,13 @@
 
 Each version records its user-visible changes and material verification limits. GitHub release notes use the corresponding entry. Earlier entries were reconstructed from the published releases and version commits.
 
+## 1.2.12 — 2026-11-25
+
+- Fix the overlay build with ChatGPT desktop `26.1120.41243` (build `30607`). Its CUA documentation module renames the locals around the confirmation-policy seam and moves the `aeon` CAPTCHA text into an optional resolver argument, so 1.2.11 stopped with "confirmation-policy seam is not unique".
+- Pin the 30607 CUA documentation source (SHA-256 `287f6add…`) and output (`c0a7b830…`) around one exact insertion before the `orbit` early return. Autonomous runs receive the local confirmation policy outside `orbit`, ahead of the omit-policy setting, the CAPTCHA resolver, its `CUA_REPL_CONFIRMATION_POLICY_CONFIG` overrides and request policy. Other runs retain the desktop's behavior. Every other unknown documentation source is still refused.
+- The re-minified 30607 Browser core matches the existing enum and policy-table seams exactly once, with the same security modes, empty bypass set and consent-operation set as 29803. Sky `0.7.26` keeps the `0.7.24` policy module byte-for-byte and only updates its native service. No Browser or Sky transform changed.
+- Cold and warm builds and the overlay verifier passed on builds `30607`, `29803` and `29030`, and the full test suite passed with each build's bundled Node. The 29803 and 29030 payloads match 1.2.11 byte-for-byte. The 30607 Browser entry and core, Sky policy, CUA documentation and CAPTCHA resolver passed offline syntax and import checks with bundled Node. Live relaunch and tool dispatch remain unverified.
+
 ## 1.2.11 — 2026-11-21
 
 - Fix the overlay build with ChatGPT desktop `26.1117.41037` (build `29803`). The builder requires an exact SHA-256 match for the split Browser entry before applying the existing security-mode transform to its sibling core. It rejects linked Browser files and directories in the source, staging and cached overlays.

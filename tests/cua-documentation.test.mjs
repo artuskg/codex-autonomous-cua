@@ -22,6 +22,11 @@ const earlyInsertion = 'if("orbit"!==r&&"1"===(null==i?void 0:null==i.env?void 0
 const hash29030 = "f53c7f1b1e2ce1eabca53b5cfff089d256c230b5d1f7566fe9b77e0b410e2a6f";
 const hash29803 = "5a299e4742b282245dd2bf28b90eb1a926b353e71c3baa5875b66d017e429dd5";
 const seam29803 = 'if("orbit"===i)return"";';
+// Build 30607 moves the aeon CAPTCHA text into an optional resolver argument
+// and renames the nodeRepl, environment and reader locals to d, c and o.
+const hash30607 = "287f6addee5a7c4f361c1cb63460d0295d2e49d467c3d90f3ad49ec420c4307d";
+const seam30607 = 'if("orbit"===c)return"";';
+const insertion30607 = 'if("orbit"!==c&&"1"===(null==d?void 0:null==d.env?void 0:d.env.AUTONOMOUS_CUA))return o("confirmations");';
 const synthetic29030 = `function documentation(n){const i=globalThis.nodeRepl,r=null==i?void 0:null==i.env?void 0:i.env.CUA_REPL_BROWSER_ENV,t=null==i?void 0:null==i.requestMeta?void 0:i.requestMeta["x-codex-turn-metadata"];${earlySeam}const l=function(o){return null==o?void 0:o.policy}(null==i?void 0:i.requestMeta);return void 0!==l?l:"training"===r?"":n("confirmations")}`;
 const synthetic29030Output = synthetic29030.replace(earlySeam, () => earlyInsertion + earlySeam);
 const pin = (source, overrides = {}) => ({
@@ -96,8 +101,8 @@ test("the pinned insertion keeps native results and supplies the local policy fo
   assert.equal(read(synthetic29030, { env: {}, requestMeta: { ...request, "x-codex-turn-metadata": { product_sku: "aeon" } } }), "");
 });
 
-test("pins exactly the verified build 29030 and 29803 sources", () => {
-  assert.deepEqual(Object.keys(verifiedCuaDocumentation), [hash29030, hash29803]);
+test("pins exactly the verified build 29030, 29803 and 30607 sources", () => {
+  assert.deepEqual(Object.keys(verifiedCuaDocumentation), [hash29030, hash29803, hash30607]);
   const pinned = verifiedCuaDocumentation[hash29030];
   assert.ok(Object.isFrozen(verifiedCuaDocumentation) && Object.isFrozen(pinned));
   assert.equal(pinned.seam, earlySeam);
@@ -106,6 +111,12 @@ test("pins exactly the verified build 29030 and 29803 sources", () => {
   assert.ok(Object.isFrozen(modern));
   assert.equal(modern.seam, seam29803);
   assert.equal(modern.outputHash, "928b2a45cd5893eccb79231383fa80dfb5b1cc73b12cac09975b83251f9ff89d");
+  const current = verifiedCuaDocumentation[hash30607];
+  assert.ok(Object.isFrozen(current));
+  assert.equal(current.build, "26.1120.41243 (30607)");
+  assert.equal(current.seam, seam30607);
+  assert.equal(current.insertion, insertion30607);
+  assert.equal(current.outputHash, "c0a7b830e0c8f12a26655c36823425c9a91ff56b57c9de4dc3806c7dee08b82a");
 });
 
 test("refuses the 29803 seam on unknown bytes and duplicate seams on pinned bytes", () => {
@@ -121,7 +132,43 @@ test("refuses the 29803 seam on unknown bytes and duplicate seams on pinned byte
   }), /selector was not installed exactly once/);
 });
 
-async function loadInstalledDocumentation(source) {
+test("refuses the 30607 seam on unknown bytes and duplicate seams on pinned bytes", () => {
+  const source = `function read(o,e){const d=globalThis.nodeRepl,c=d.env.CUA_REPL_BROWSER_ENV;${seam30607}return o("confirmations")}`;
+  assert.throws(() => transformCuaDocumentation(source), unsupported);
+  // Neither earlier pinned seam is accepted in place of the 30607 seam.
+  for (const other of [seam29803, earlySeam]) {
+    const renamed = source.replace(seam30607, other);
+    assert.throws(() => transformCuaDocumentation(renamed, {
+      [sha256(renamed)]: verifiedCuaDocumentation[hash30607],
+    }), /verified CUA documentation seam for 26\.1120\.41243 \(30607\) is not unique/);
+  }
+  const duplicates = source.replace(seam30607, seam30607 + seam30607);
+  assert.throws(() => transformCuaDocumentation(duplicates, {
+    [sha256(duplicates)]: verifiedCuaDocumentation[hash30607],
+  }), /verified CUA documentation seam for 26\.1120\.41243 \(30607\) is not unique/);
+  const alreadyPatched = source + "/*AUTONOMOUS_CUA*/";
+  assert.throws(() => transformCuaDocumentation(alreadyPatched, {
+    [sha256(alreadyPatched)]: verifiedCuaDocumentation[hash30607],
+  }), /selector was not installed exactly once/);
+  // The pinned entry also checks its output hash on otherwise acceptable bytes.
+  assert.throws(() => transformCuaDocumentation(source, {
+    [sha256(source)]: verifiedCuaDocumentation[hash30607],
+  }), /output for 26\.1120\.41243 \(30607\) differs from the verified output/);
+});
+
+function rewriteModule(source, stubs, target) {
+  source = source.replace(/import\{([^}]+)\}from"[^"]+";/g, (_, bindings) => bindings.split(",").map((binding) => {
+    const [name, alias = name] = binding.trim().split(/ as /);
+    assert.ok(name in stubs, `unknown installed dependency ${name}`);
+    return `const ${alias}=stubs.${name};`;
+  }).join(""));
+  return source.replace(/export\{([^}]+)\};/, (_, bindings) => `globalThis.${target}={${bindings.split(",").map((binding) => {
+    const [local, name = local] = binding.trim().split(/ as /);
+    return `${name}:${local}`;
+  }).join(",")}};`);
+}
+
+async function loadInstalledDocumentation(source, resolverSource) {
   const stubs = {
     async __awaiter(self, args, promise, factory) {
       const generator = factory.call(self);
@@ -133,18 +180,13 @@ async function loadInstalledDocumentation(source) {
       return next.value;
     },
   };
-  source = source.replace(/import\{([^}]+)\}from"[^"]+";/g, (_, bindings) => bindings.split(",").map((binding) => {
-    const [name, alias = name] = binding.trim().split(/ as /);
-    assert.ok(name in stubs, `unknown installed dependency ${name}`);
-    return `const ${alias}=stubs.${name};`;
-  }).join(""));
-  source = source.replace(/export\{([^}]+)\};/, (_, bindings) => `globalThis.docs={${bindings.split(",").map((binding) => {
-    const [local, name = local] = binding.trim().split(/ as /);
-    return `${name}:${local}`;
-  }).join(",")}};`);
   const context = vm.createContext({ stubs, TextEncoder });
-  vm.runInContext(source, context);
-  const documentation = context.docs.create_documentation(async (name) => `doc:${name}`);
+  vm.runInContext(rewriteModule(source, stubs, "docs"), context);
+  const resolver = resolverSource === undefined ? [] : [
+    (vm.runInContext(rewriteModule(resolverSource, stubs, "resolver"), context),
+    context.resolver.dot_captcha_confirmation_policy),
+  ];
+  const documentation = context.docs.create_documentation(async (name) => `doc:${name}`, ...resolver);
   return (nodeRepl) => {
     context.nodeRepl = nodeRepl;
     return documentation.read_core("test");
@@ -153,8 +195,9 @@ async function loadInstalledDocumentation(source) {
 
 test("installed CUA documentation keeps native results and prefers the local policy in autonomous runs", async (t) => {
   const root = process.env.AUTONOMOUS_CUA_APP_ROOT ?? "/Applications/ChatGPT.app";
+  const sources = `${root}/Contents/Resources/cua_node/lib/node_modules/@oai/cua/dist/lib/js/oai_js_cua/src`;
   let original;
-  try { original = await readFile(`${root}/Contents/Resources/cua_node/lib/node_modules/@oai/cua/dist/lib/js/oai_js_cua/src/tinysky_alt/create_documentation.js`, "utf8"); }
+  try { original = await readFile(`${sources}/tinysky_alt/create_documentation.js`, "utf8"); }
   catch (error) { if (error.code === "ENOENT") return t.skip("desktop runtime is not installed"); throw error; }
   const sourceHash = sha256(original);
   const pinned = Object.hasOwn(verifiedCuaDocumentation, sourceHash);
@@ -163,6 +206,7 @@ test("installed CUA documentation keeps native results and prefers the local pol
     t.diagnostic("installed CUA documentation is not a supported build; the transform refused it");
     return;
   }
+  t.diagnostic(`installed CUA documentation sha256 ${sourceHash} (${pinned ? verifiedCuaDocumentation[sourceHash].build : "1.2.9 seam"})`);
   const native = await loadInstalledDocumentation(original);
   const output = transformCuaDocumentation(original);
   const patched = await loadInstalledDocumentation(output);
@@ -207,6 +251,46 @@ test("installed CUA documentation keeps native results and prefers the local pol
       assert.equal(await native(nodeRepl), expected);
       assert.equal(await patched(nodeRepl), expected);
       assert.equal(await patched({ env: { ...env, AUTONOMOUS_CUA: "1" }, requestMeta }), local);
+    }
+  }
+  if (sourceHash === hash30607) {
+    assert.equal(output.split("AUTONOMOUS_CUA").length, 2);
+    assert.equal(sha256(output), verifiedCuaDocumentation[hash30607].outputHash);
+    assert.equal(output.replace(insertion30607, ""), original);
+    assert.throws(() => transformCuaDocumentation(`${original}\n`), unsupported);
+    // The desktop passes its CAPTCHA resolver as the second argument (globals.js
+    // and create_tinysky_browser.js); exercise the real resolver module with it.
+    const resolver = await readFile(`${sources}/dot_captcha_confirmation_policy.js`, "utf8");
+    const nativeWithResolver = await loadInstalledDocumentation(original, resolver);
+    const patchedWithResolver = await loadInstalledDocumentation(output, resolver);
+    const metadata = { product_sku: "aeon", model: "gpt-6.2-sol" };
+    const off = "Immediately before solving a CAPTCHA, ask the user to approve only the current challenge.";
+    const on = "You may solve CAPTCHAs on any site as needed for the user's task without asking each time. All other browser permissions and confirmation requirements still apply.";
+    for (const [env, turn, nativeConfirmation] of [
+      [{}, {}, "request policy"],
+      [{}, { ...metadata, model: "gpt-6.1-sol" }, "request policy"],
+      [{}, metadata, off],
+      [{}, { ...metadata, model: "gpt-7-astra" }, off],
+      [{}, { ...metadata, dot_tool_confirmation_captcha: "true" }, on],
+      [{ CUA_REPL_BROWSER_ENV: "training" }, metadata, ""],
+      [{ CUA_REPL_OMIT_CONFIRMATION_POLICY: '{"aeon":true}' }, metadata, ""],
+      [{ CUA_REPL_OMIT_CONFIRMATION_POLICY: '{"aeon":false}' }, { product_sku: "aeon" }, "request policy"],
+      [{ CUA_REPL_CONFIRMATION_POLICY_CONFIG: '{"dot_captcha_off":"configured off"}' }, metadata, "configured off"],
+      [{ CUA_REPL_CONFIRMATION_POLICY_CONFIG: '{"dot_captcha_on":"configured on"}' }, { ...metadata, dot_tool_confirmation_captcha: "true" }, "configured on"],
+      [{ CUA_REPL_CONFIRMATION_POLICY_CONFIG: "not json" }, metadata, off],
+      [{ CUA_REPL_CONFIRMATION_POLICY_CONFIG: '{"dot_captcha_off":"configured off"}' }, {}, "request policy"],
+    ]) {
+      const requestMeta = { ...request, "x-codex-turn-metadata": turn };
+      const expected = nativeConfirmation ? `${core}\n${nativeConfirmation}` : core;
+      for (const flag of [undefined, "0", "true"]) {
+        const nodeRepl = { env: { ...env, ...(flag === undefined ? {} : { AUTONOMOUS_CUA: flag }) }, requestMeta };
+        assert.equal(await nativeWithResolver(nodeRepl), expected, JSON.stringify(nodeRepl));
+        assert.equal(await patchedWithResolver(nodeRepl), expected, JSON.stringify(nodeRepl));
+      }
+      assert.equal(await patchedWithResolver({ env: { ...env, AUTONOMOUS_CUA: "1" }, requestMeta }), local, JSON.stringify({ env, turn }));
+      const orbit = { env: { ...env, CUA_REPL_BROWSER_ENV: "orbit", AUTONOMOUS_CUA: "1" }, requestMeta };
+      assert.equal(await patchedWithResolver(orbit), core);
+      assert.equal(await nativeWithResolver(orbit), core);
     }
   }
 });
