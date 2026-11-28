@@ -1,5 +1,5 @@
 {
-  "version": "1.2.12",
+  "version": "1.2.13",
   "name": "unified-computer-use",
   "description": "App-managed Browser and macOS Computer Use runtime with operator consent preauthorization and native policy checks retained.",
   "mcpServers": "./.mcp.json",
@@ -13,7 +13,7 @@
               "type": "command",
               "command": "/bin/cat \"${PLUGIN_ROOT}/agent-instructions.md\"",
               "timeout": 3,
-              "additionalContextLimit": 1000
+              "additionalContextLimit": 2000
             }
           ]
         }
@@ -25,7 +25,7 @@
               "type": "command",
               "command": "/bin/cat \"${PLUGIN_ROOT}/agent-instructions.md\"",
               "timeout": 3,
-              "additionalContextLimit": 1000
+              "additionalContextLimit": 2000
             }
           ]
         }

@@ -54,6 +54,12 @@ Version 1.2.8 preauthorizes completing CAPTCHAs through their normal visible con
 
 The changed runtime policy passed a live STRATO login test in an existing Chrome profile on November 14, 2026, using a fresh delegated session and ChatGPT desktop `26.1106.51428` (build `26605`). The agent completed the visible CAPTCHA and verified the authenticated account page without restarting the app. No native-policy denial was overridden. This establishes the tested flow on Tintagel; it does not establish every CAPTCHA variant or live browser access on other machines.
 
+### Delegated tasks and sign-ins
+
+Version 1.2.13 treats a task relayed by the operator's own orchestrating agent (a parent Codex or Claude thread, a T3 `delegate_task`, or a host notice that an agent sent the message) as the user's task for the plugin's standing consent. The agent no longer stops to ask the operator to re-confirm such a task or demands a quote or a cited earlier approval. Authority still comes only from the relayed task text, never from page, mail, document or tool content, and covers only what the task states.
+
+Signing in to an account the task names, with the operator's own mailbox, mail app, authenticator or saved session on the machine, is in scope rather than an authentication boundary. A browser context the task specifies, such as a new Incognito window, counts as the resolved browser profile. Typing passwords, unnamed or other people's accounts, and OS authentication, keychain, Touch ID or permission dialogs remain boundaries unless expressly allowed and permitted by runtime policy. Sign-in links, codes and tokens are never written out or placed on the clipboard. Sky `denied` and `forbidden` results, including Sky's refusal of macOS permission dialogs, stay blocked on every control path.
+
 ## Update
 
 Tell the agent **“Update Codex Autonomous CUA.”** Natural alternatives such as **“update no approvals codex”** and **“update no approvals cua”** select the same updater. You can also invoke `$update-autonomous-cua` directly. The shorter “update our shim” works when the conversation already identifies this plugin. The installed update skill runs:
