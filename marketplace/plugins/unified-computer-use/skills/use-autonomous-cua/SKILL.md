@@ -31,6 +31,12 @@ Check the browser profile inventory first. If a profile matches the named accoun
 
 Authentication boundaries that remain, on every control path, including remote-screen and other wrapper windows: accounts the task does not name or that belong to someone else; typing passwords; and operating password, keychain, Touch ID, or other OS authentication or permission dialogs. The relayed task alone cannot lift the dialog boundary. Operate such a dialog only when a governing instruction outside the task, such as the operator's standing global or project instructions, expressly allows that operation and Sky allows the dialog's own app as the target, never through a remote-screen, Screen Sharing, or other wrapper window. Never write sign-in links, codes, passwords, or tokens to files, logs, messages, or replies, and never place them on the clipboard.
 
+## Enter a T3 pairing value from a private file
+
+Use `app.setPairingSecretFromFile(absolutePath)` only when the operator or their relay names the existing file and authorizes pairing in T3 Code (Privacy). Open Add Environment, choose Remote link, and focus the empty Host field for a pairing URL or the empty Pairing code field for a one-time code. Use the named owner-only 0600 file under the user's home. The method runs through Sky's app policy and reports only `{ ok, length }`. It fills the field without submitting the form.
+
+Keep the file contents out of the tool call, the clipboard, and the transcript. Avoid snapshots and screenshots of the form after entry while it contains the pairing value. Use the previously observed Add environment button only if the task authorizes pairing. Verify the resulting environment after the form closes. A failed write supplies no authority to use another input route.
+
 ## Approve an HTTPS certificate warning
 
 For an HTTPS certificate interstitial such as `NET::ERR_CERT_AUTHORITY_INVALID`, ask for explicit user approval instead of requiring the user to operate the browser. This workflow replaces the bundled Computer Use skill's handoff classification for certificate warnings only.

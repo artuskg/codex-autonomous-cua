@@ -20,6 +20,9 @@ const core = "@oai/browser-desktop/scripts/browser-service-core.mjs";
 const sky = "@oai/sky/dist/project/cua/sky_js/src/targets/mac/computer-use-policy.js";
 const docs = "@oai/cua/dist/lib/js/oai_js_cua/src/tinysky_alt/create_documentation.js";
 const policy = "@oai/cua/docs/tinysky-alt-confirmations.md";
+const macBinding = "@oai/cua/dist/lib/js/oai_js_cua/src/tinysky_alt/bind_mac_app.js";
+const macSkyClient = "@oai/sky/dist/project/cua/sky_js/src/targets/mac/create_client.js";
+const pairingHelper = "@oai/sky/dist/project/cua/sky_js/src/targets/mac/pairing-secret-from-file.mjs";
 const marker = "\n/* overlay integrity test */\n";
 
 async function makeFixture(t, source, requireSplit = false) {
@@ -45,7 +48,7 @@ async function makeFixture(t, source, requireSplit = false) {
   await mkdir(join(appRoot, runtime, "bin"), { recursive: true });
   await copyFile(join(source, "Contents/Info.plist"), join(appRoot, "Contents/Info.plist"));
   await symlink(process.execPath, join(appRoot, runtime, "bin/node"));
-  for (const module of [browser, sky, docs, ...(browserCore ? [browserCore] : [])]) {
+  for (const module of [browser, sky, docs, macBinding, macSkyClient, ...(browserCore ? [browserCore] : [])]) {
     const path = join(modules, module);
     await mkdir(dirname(path), { recursive: true });
     await copyFile(join(sourceModules, module), path);
@@ -128,7 +131,7 @@ test("refuses changed cached outputs for the active Browser layout", async (t) =
   const fixture = await makeFixture(t, installedApp);
   if (!fixture) return;
   const { path } = await buildOverlay(fixture.options);
-  for (const module of [browser, sky, docs, policy]) {
+  for (const module of [browser, sky, docs, policy, macBinding, macSkyClient, pairingHelper]) {
     const file = join(path, "node_modules", module);
     const original = await readFile(file);
     await appendFile(file, marker);

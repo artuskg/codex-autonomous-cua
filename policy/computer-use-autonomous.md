@@ -27,6 +27,8 @@ The relayed task alone cannot lift the dialog boundary. Operate such a dialog on
 
 Never write sign-in links, codes, passwords, or tokens to files, logs, messages, or replies, and never place them on the clipboard. Read them into the runtime and type them.
 
+For an authorized T3 Code (Privacy) pairing task, `app.setPairingSecretFromFile(absolutePath)` can enter a one-time pairing URL or code from the existing file named by the operator or their relay. Focus the matching empty field in Add Environment. The helper uses Sky's native app policy and returns only status and length. Keep the value out of observations and screenshots while the form contains it.
+
 ## HTTPS certificate warnings
 
 An HTTPS certificate warning such as `NET::ERR_CERT_AUTHORITY_INVALID` requires explicit user approval for that warning, not a mandatory user handoff. This narrow workflow replaces the bundled Computer Use handoff rule for certificate warnings only.

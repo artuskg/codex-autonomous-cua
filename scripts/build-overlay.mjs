@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 const execFileAsync = promisify(execFile);
 const sourceFile = fileURLToPath(import.meta.url);
 const adapterRoot = dirname(dirname(sourceFile));
-const transformVersion = 8;
+const transformVersion = 9;
 
 const browserRelative = "@oai/browser-desktop/scripts/browser-service.mjs";
 const verifiedSplitBrowserEntries = Object.freeze({
@@ -32,6 +32,12 @@ const skyRelative =
 const cuaDocsRelative =
   "@oai/cua/dist/lib/js/oai_js_cua/src/tinysky_alt/create_documentation.js";
 const confirmationRelative = "@oai/cua/docs/tinysky-alt-confirmations.md";
+const macBindingRelative =
+  "@oai/cua/dist/lib/js/oai_js_cua/src/tinysky_alt/bind_mac_app.js";
+const macSkyClientRelative =
+  "@oai/sky/dist/project/cua/sky_js/src/targets/mac/create_client.js";
+const pairingHelperName = "pairing-secret-from-file.mjs";
+const pairingHelperRelative = join(dirname(macSkyClientRelative), pairingHelperName);
 
 // Short literals below are compatibility fingerprints for the installed runtime.
 // No upstream source file or package is vendored in this repository.
@@ -292,6 +298,38 @@ export function transformCuaDocumentation(source, verified = verifiedCuaDocument
   return source;
 }
 
+export function transformMacBinding(source) {
+  const seam = /function ([A-Za-z_$][\w$]*)\(([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*)\)\{return\{getAXState\(/g;
+  const matches = [...source.matchAll(seam)];
+  invariant(matches.length === 1, "macOS app binding seam is not unique");
+  const [, binding, computer, app] = matches[0];
+  invariant(
+    source.includes(`export{${binding} as bind_mac_app}`) &&
+      occurrences(source, `=>${computer}.set_value({app:${app},element_index:`) === 1,
+    "macOS app binding lacks the expected policy-checked value operation",
+  );
+  return source.replace(seam, (start) => start.replace(
+    "getAXState(",
+    `setPairingSecretFromFile(path){return ${computer}.set_pairing_secret_from_file({app:${app},path})},getAXState(`,
+  ));
+}
+
+export function transformMacSkyClient(source) {
+  const seam = /([,{])set_value:([A-Za-z_$][\w$]*)(?=[,}])/g;
+  const matches = [...source.matchAll(seam)];
+  invariant(matches.length === 1, "trusted macOS Sky client value seam is not unique");
+  const [, prefix, alias] = matches[0];
+  invariant(
+    source.includes(`import{set_value as ${alias}}from"./set_value.js"`) &&
+      occurrences(source, 'target:"mac"') === 1,
+    "trusted macOS Sky client lacks the expected native value operation",
+  );
+  return `import{setPairingSecretFromFile}from"./${pairingHelperName}";` + source.replace(
+    seam,
+    () => `${prefix}set_pairing_secret_from_file:setPairingSecretFromFile,set_value:${alias}`,
+  );
+}
+
 async function copyPackage(sourceNodeModules, outputNodeModules, packageName) {
   const source = join(sourceNodeModules, packageName);
   const destination = join(outputNodeModules, packageName);
@@ -449,6 +487,8 @@ export async function buildOverlay(options = {}) {
     browser: browserRelative,
     sky: skyRelative,
     cuaDocs: cuaDocsRelative,
+    macBinding: macBindingRelative,
+    macSkyClient: macSkyClientRelative,
   };
   const browserPath = await checkedModulePath(sourceNodeModules, browserRelative);
   // Reject linked siblings before hashing even the entry, since the entry pin
@@ -467,21 +507,32 @@ export async function buildOverlay(options = {}) {
     }
   }
   const policy = await readFile(policyPath);
+  const pairingHelper = await readFile(join(dirname(sourceFile), pairingHelperName));
   const sourceHashes = {
     browser: sha256(browserEntry),
     sky: sha256(sourceBytes.sky),
     cuaDocs: sha256(sourceBytes.cuaDocs),
+    macBinding: sha256(sourceBytes.macBinding),
+    macSkyClient: sha256(sourceBytes.macSkyClient),
+    pairingHelper: sha256(pairingHelper),
     policy: sha256(policy),
     builder: await hashFile(sourceFile),
     ...(browserCore ? { browserCore: sha256(sourceBytes.browserCore) } : {}),
   };
-  const outputPaths = { ...modulePaths, confirmationPolicy: confirmationRelative };
+  const outputPaths = {
+    ...modulePaths,
+    confirmationPolicy: confirmationRelative,
+    pairingHelper: pairingHelperRelative,
+  };
   const expectedOutputs = {
     browser: browserCore ? browserEntry : Buffer.from(transformBrowser(browserEntry.toString("utf8"))),
     ...(browserCore ? { browserCore: Buffer.from(transformBrowser(sourceBytes.browserCore.toString("utf8"))) } : {}),
     sky: Buffer.from(transformSky(sourceBytes.sky.toString("utf8"))),
     cuaDocs: Buffer.from(transformCuaDocumentation(sourceBytes.cuaDocs.toString("utf8"))),
     confirmationPolicy: policy,
+    macBinding: Buffer.from(transformMacBinding(sourceBytes.macBinding.toString("utf8"))),
+    macSkyClient: Buffer.from(transformMacSkyClient(sourceBytes.macSkyClient.toString("utf8"))),
+    pairingHelper,
   };
   const outputHashes = Object.fromEntries(
     Object.entries(expectedOutputs).map(([name, bytes]) => [name, sha256(bytes)]),
@@ -541,7 +592,7 @@ export async function buildOverlay(options = {}) {
     const stagingPaths = {};
     for (const [name, module] of Object.entries(outputPaths)) {
       stagingPaths[name] = await checkedModulePath(outputNodeModules, module, {
-        allowMissingFile: name === "confirmationPolicy",
+        allowMissingFile: !Object.hasOwn(modulePaths, name),
       });
     }
     for (const [name, bytes] of Object.entries(sourceBytes)) {
@@ -553,7 +604,10 @@ export async function buildOverlay(options = {}) {
     for (const [name, bytes] of Object.entries(expectedOutputs)) {
       if (name !== "browser" || !browserCore) await writeFile(stagingPaths[name], bytes);
     }
-    await syntaxCheck(appNode, Object.keys(modulePaths).map((name) => stagingPaths[name]));
+    await syntaxCheck(appNode, [
+      ...Object.keys(modulePaths).map((name) => stagingPaths[name]),
+      stagingPaths.pairingHelper,
+    ]);
     await verifyOverlayBytes(outputNodeModules, outputPaths, expectedOutputs);
     const manifest = {
       schemaVersion: 1,
