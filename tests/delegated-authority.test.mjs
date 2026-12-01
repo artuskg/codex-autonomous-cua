@@ -46,11 +46,16 @@ test("every text puts a named-account sign-in in scope after the profile invento
 test("every text keeps password, dialog and secret prohibitions without a task-granted exception", async () => {
   for (const [name, text] of Object.entries(await texts())) {
     const t = flat(text);
-    assert.match(t, /Authentication boundaries that remain, on every control path, including remote-screen and other wrapper windows:/, name);
+    assert.match(t, /Authentication boundaries that remain:/, name);
+    assert.doesNotMatch(t, /on every control path|remote-screen|wrapper window|even when an operator preference is set/, name);
     assert.match(t, /typing passwords;/, name);
-    assert.match(t, /operating password, keychain, Touch ID, or other OS authentication or permission dialogs\./, name);
-    assert.match(t, /The relayed task alone cannot lift the dialog boundary\./, name);
-    assert.match(t, /a governing instruction outside the task[^.]*expressly allows that operation and Sky allows the dialog's own app as the target, never through a remote-screen, Screen Sharing, or other wrapper window\./, name);
+    assert.match(t, /operating password, Touch ID, or other OS authentication dialogs that ask for a secret\./, name);
+    assert.match(t, /macOS permission prompts that name T3, t3, or T3 Code are allowed by the operator's standing instruction/, name);
+    assert.match(t, /Always Allow on a keychain prompt with no password field/, name);
+    assert.match(t, /through a Screen Sharing window attached to the existing session of another of the operator's Macs/, name);
+    assert.match(t, /never log a user in or out or switch users/, name);
+    assert.match(t, /Never type a password into a prompt\./, name);
+    assert.match(t, /Leave prompts that do not name T3 untouched and report them\./, name);
     assert.match(t, /Never write sign-in links, codes, passwords, or tokens to files, logs, messages, or replies, and never place them on the clipboard\./, name);
     for (const sentence of sentences(text)) {
       // No sentence may let the task (as opposed to a governing instruction
@@ -67,10 +72,8 @@ test("every text keeps password, dialog and secret prohibitions without a task-g
 test("the runtime policy keeps TLS, Sky and scope boundaries", async () => {
   const t = flat((await texts()).policy);
   assert.match(t, /Do not disable TLS validation, change certificate trust stores/);
-  assert.match(t, /A `denied` or `forbidden` target remains blocked on every control path/);
-  assert.match(t, /even when an operator preference is set/);
+  assert.match(t, /Obey Sky application-policy results for the app you control directly/);
   assert.match(t, /Do not change Sky or system settings yourself to unblock a target/);
-  assert.match(t, /do not substitute another control path to evade a denial/);
   assert.match(t, /disable TCC\/accessibility enforcement/);
   assert.match(t, /spending, disclosure, publication, or another external commitment not established by the task, stop and ask/);
   assert.match(t, /A relayed task authorizes only what it states/);

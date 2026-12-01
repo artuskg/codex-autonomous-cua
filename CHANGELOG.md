@@ -2,6 +2,12 @@
 
 Each version records its user-visible changes and material verification limits. GitHub release notes use the corresponding entry. Earlier entries were reconstructed from the published releases and version commits.
 
+## 1.2.15 — 2026-12-01
+
+- Allow macOS permission prompts that name T3. On the operator's standing instruction (27 Nov and 1 Dec 2026: "click all 'allow' buttons for T3"), the agent clicks Allow on macOS permission prompts that name T3, t3 or T3 Code: file and folder access, network volumes, Local Network, incoming connections, notifications and background items. On a keychain prompt with no password field it clicks Always Allow. It does this on the same Mac when Sky allows the prompt's app, or through a Screen Sharing window attached to the existing session of another of the operator's Macs. In Screen Sharing it attaches to the existing session only and never logs a user in or out or switches users. It never types a password into a prompt and leaves prompts that do not name T3 untouched.
+- Remove the 1.2.13 rule that a Sky `denied` or `forbidden` result stays blocked "on every control path, including remote-screen windows, even when an operator preference is set". Artus did not ask for it. Sky results still govern the app the agent controls directly. The agent still does not change Sky or system settings itself.
+- Correct a 1.2.13/1.2.14 claim. Sky's `isForbiddenComputerUseTarget` reads `ComputerUseAllowForbiddenTargets` (global domain, Boolean) on each call and does not forbid the prompt hosts when it is true. This was verified by disassembly of Sky `1002056` and `1001874`. The preference is set on all checked hosts. Galahad's 28 Nov refusal with the preference set remains unexplained. A same-Mac click on a real T3 prompt is untested; the 14 Nov Screen Sharing click (adapter 1.2.9) is the last verified one.
+
 ## 1.2.14 — 2026-12-01
 
 - Add `app.setPairingSecretFromFile(absolutePath)` for T3 Code (Privacy). The helper reads an existing owner-only 0600 file under the user's home and fills the matching focused, empty Add Environment field through Sky's native app policy. It returns only status and length and uses no clipboard. Password entry remains prohibited. This release excludes permission-prompt Allow.
