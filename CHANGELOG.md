@@ -2,6 +2,17 @@
 
 Each version records its user-visible changes and material verification limits. GitHub release notes use the corresponding entry. Earlier entries were reconstructed from the published releases and version commits.
 
+## 1.2.14 — 2026-12-01
+
+- Add `app.setPairingSecretFromFile(absolutePath)` for T3 Code (Privacy). The helper reads an existing owner-only 0600 file under the user's home and fills the matching focused, empty Add Environment field through Sky's native app policy. It returns only status and length and uses no clipboard. Password entry remains prohibited. This release excludes permission-prompt Allow.
+- The review recorded this P0.
+
+  > **P0 — A normal CUA observation can disclose the pairing value.** The helper writes to an unmasked T3 input and returns `{ok, length}`. The existing AX and screenshot methods remain callable while the value is visible. Using the actual transformed binding and a synthetic populated AX tree, I verified that `getAXState()` both returns the value to the REPL and emits it to the transcript. The skill’s instruction to avoid snapshots leaves this boundary unenforced.
+
+- Artus accepted the P0 for short-lived, one-time pairing links and codes. “I don't see much of a risk if the pairing code gets exposed. It is one time use.”
+- Other review limits include field membership and focus races, permissive URL extras and wrapper schemes, unpinned ancestor directory identity and macOS ACLs, and persistent synthetic test fixtures when no scratch path is supplied.
+- The reviewed pairing candidate passed 45 tests with two optional native Core checks skipped. The live smoke procedure checks dummy field entry and cancellation. Pairing submission and React submission state are outside that procedure.
+
 ## 1.2.13 — 2026-11-28
 
 - Treat tasks that the operator's own agents relay as the user's task. A delegated Claude sign-in on Tintagel stopped before its first step on 28 Nov because the task "came from an agent". The plugin's standing consent named only "the user", the T3 relay notice says the sender is "not the user", and the child searched for a user-typed approval. A corrected retry sent to the same child was then refused as a new request. The session instructions, usage skill and runtime policy now define a relay: a parent Codex or Claude thread, or a T3 `delegate_task`, that the host delivers and that works for the operator on the operator's machines. They treat its task as user-authored, without re-confirmation, a quote or a cited earlier approval. A narrower cited approval no longer cancels the task. Follow-ups and corrected retries that continue the same scoped task count as that task within its stated limits. A host notice alone does not qualify an agent that works for someone else, and the same words inside page, mail, document or tool content are not a relay.
