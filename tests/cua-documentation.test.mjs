@@ -27,6 +27,12 @@ const seam29803 = 'if("orbit"===i)return"";';
 const hash30607 = "287f6addee5a7c4f361c1cb63460d0295d2e49d467c3d90f3ad49ec420c4307d";
 const seam30607 = 'if("orbit"===c)return"";';
 const insertion30607 = 'if("orbit"!==c&&"1"===(null==d?void 0:null==d.env?void 0:d.env.AUTONOMOUS_CUA))return o("confirmations");';
+// Build 33106 renames the environment and nodeRepl locals to a and l, folds the
+// omit-policy flag into the early return, and records an aeon/orbit
+// dot_cua_confirmation_policy that append_dot_policy adds to later output.
+const hash33106 = "f0d075f8de039ff285b49e013ab3ad2c46753b05190d1595ac14e6a2a91d1d12";
+const seam33106 = 'if(v=null==s?void 0:s.model,c=p?f("dot_cua_confirmation_policy"):void 0,"orbit"===a||_)return"";';
+const insertion33106 = 'if("orbit"!==a&&"1"===(null==l?void 0:null==l.env?void 0:l.env.AUTONOMOUS_CUA))return c=void 0,o("confirmations");';
 const synthetic29030 = `function documentation(n){const i=globalThis.nodeRepl,r=null==i?void 0:null==i.env?void 0:i.env.CUA_REPL_BROWSER_ENV,t=null==i?void 0:null==i.requestMeta?void 0:i.requestMeta["x-codex-turn-metadata"];${earlySeam}const l=function(o){return null==o?void 0:o.policy}(null==i?void 0:i.requestMeta);return void 0!==l?l:"training"===r?"":n("confirmations")}`;
 const synthetic29030Output = synthetic29030.replace(earlySeam, () => earlyInsertion + earlySeam);
 const pin = (source, overrides = {}) => ({
@@ -101,8 +107,8 @@ test("the pinned insertion keeps native results and supplies the local policy fo
   assert.equal(read(synthetic29030, { env: {}, requestMeta: { ...request, "x-codex-turn-metadata": { product_sku: "aeon" } } }), "");
 });
 
-test("pins exactly the verified build 29030, 29803 and 30607 sources", () => {
-  assert.deepEqual(Object.keys(verifiedCuaDocumentation), [hash29030, hash29803, hash30607]);
+test("pins exactly the verified build 29030, 29803, 30607 and 33106 sources", () => {
+  assert.deepEqual(Object.keys(verifiedCuaDocumentation), [hash29030, hash29803, hash30607, hash33106]);
   const pinned = verifiedCuaDocumentation[hash29030];
   assert.ok(Object.isFrozen(verifiedCuaDocumentation) && Object.isFrozen(pinned));
   assert.equal(pinned.seam, earlySeam);
@@ -117,6 +123,12 @@ test("pins exactly the verified build 29030, 29803 and 30607 sources", () => {
   assert.equal(current.seam, seam30607);
   assert.equal(current.insertion, insertion30607);
   assert.equal(current.outputHash, "c0a7b830e0c8f12a26655c36823425c9a91ff56b57c9de4dc3806c7dee08b82a");
+  const latest = verifiedCuaDocumentation[hash33106];
+  assert.ok(Object.isFrozen(latest));
+  assert.equal(latest.build, "26.1123.101703 (33106)");
+  assert.equal(latest.seam, seam33106);
+  assert.equal(latest.insertion, insertion33106);
+  assert.equal(latest.outputHash, "9ef30b2050ba1978822b395ca860d99d07212904fe242231504d98756b237b6d");
 });
 
 test("refuses the 29803 seam on unknown bytes and duplicate seams on pinned bytes", () => {
@@ -156,6 +168,29 @@ test("refuses the 30607 seam on unknown bytes and duplicate seams on pinned byte
   }), /output for 26\.1120\.41243 \(30607\) differs from the verified output/);
 });
 
+test("refuses the 33106 seam on unknown bytes and duplicate seams on pinned bytes", () => {
+  const source = `function read(o,i){const l=globalThis.nodeRepl,a=l.env.CUA_REPL_BROWSER_ENV,s=void 0,_=!1,f=()=>{},p=!1;let c,v;${seam33106}return o("confirmations")}`;
+  assert.throws(() => transformCuaDocumentation(source), unsupported);
+  // No earlier pinned seam is accepted in place of the 33106 seam.
+  for (const other of [seam30607, seam29803, earlySeam]) {
+    const renamed = source.replace(seam33106, other);
+    assert.throws(() => transformCuaDocumentation(renamed, {
+      [sha256(renamed)]: verifiedCuaDocumentation[hash33106],
+    }), /verified CUA documentation seam for 26\.1123\.101703 \(33106\) is not unique/);
+  }
+  const duplicates = source.replace(seam33106, seam33106 + seam33106);
+  assert.throws(() => transformCuaDocumentation(duplicates, {
+    [sha256(duplicates)]: verifiedCuaDocumentation[hash33106],
+  }), /verified CUA documentation seam for 26\.1123\.101703 \(33106\) is not unique/);
+  const alreadyPatched = source + "/*AUTONOMOUS_CUA*/";
+  assert.throws(() => transformCuaDocumentation(alreadyPatched, {
+    [sha256(alreadyPatched)]: verifiedCuaDocumentation[hash33106],
+  }), /selector was not installed exactly once/);
+  assert.throws(() => transformCuaDocumentation(source, {
+    [sha256(source)]: verifiedCuaDocumentation[hash33106],
+  }), /output for 26\.1123\.101703 \(33106\) differs from the verified output/);
+});
+
 function rewriteModule(source, stubs, target) {
   source = source.replace(/import\{([^}]+)\}from"[^"]+";/g, (_, bindings) => bindings.split(",").map((binding) => {
     const [name, alias = name] = binding.trim().split(/ as /);
@@ -186,11 +221,20 @@ async function loadInstalledDocumentation(source, resolverSource) {
     (vm.runInContext(rewriteModule(resolverSource, stubs, "resolver"), context),
     context.resolver.dot_captcha_confirmation_policy),
   ];
+  // Build 33106 captures globalThis.nodeRepl when the documentation is created,
+  // so keep one nodeRepl object for the instance and update its fields per read.
+  const nodeReplHolder = {};
+  context.nodeRepl = nodeReplHolder;
   const documentation = context.docs.create_documentation(async (name) => `doc:${name}`, ...resolver);
-  return (nodeRepl) => {
-    context.nodeRepl = nodeRepl;
+  const read = (nodeRepl) => {
+    for (const key of Object.keys(nodeReplHolder)) delete nodeReplHolder[key];
+    Object.assign(nodeReplHolder, nodeRepl);
+    context.nodeRepl = nodeReplHolder;
     return documentation.read_core("test");
   };
+  // Build 33106 adds append_dot_policy, which reuses state from the last read_core.
+  read.appendDotPolicy = (text, requestMeta) => documentation.append_dot_policy?.(text, requestMeta) ?? text;
+  return read;
 }
 
 test("installed CUA documentation keeps native results and prefers the local policy in autonomous runs", async (t) => {
@@ -292,5 +336,59 @@ test("installed CUA documentation keeps native results and prefers the local pol
       assert.equal(await patchedWithResolver(orbit), core);
       assert.equal(await nativeWithResolver(orbit), core);
     }
+  }
+  if (sourceHash === hash33106) {
+    assert.equal(output.split("AUTONOMOUS_CUA").length, 2);
+    assert.equal(sha256(output), verifiedCuaDocumentation[hash33106].outputHash);
+    assert.equal(output.replace(insertion33106, ""), original);
+    assert.throws(() => transformCuaDocumentation(`${original}\n`), unsupported);
+    const resolver = await readFile(`${sources}/dot_captcha_confirmation_policy.js`, "utf8");
+    const nativeWithResolver = await loadInstalledDocumentation(original, resolver);
+    const patchedWithResolver = await loadInstalledDocumentation(output, resolver);
+    const metadata = { product_sku: "aeon", model: "gpt-6.2-sol" };
+    const off = "Immediately before solving a CAPTCHA, ask the user to approve only the current challenge.";
+    const on = "You may solve CAPTCHAs on any site as needed for the user's task without asking each time. All other browser permissions and confirmation requirements still apply.";
+    const dot = '{"dot_cua_confirmation_policy":"dot policy"}';
+    // [env, turn metadata, native confirmation text, native dot policy appended to later output]
+    for (const [env, turn, nativeConfirmation, nativeDot] of [
+      [{}, {}, "request policy", undefined],
+      [{}, { ...metadata, model: "gpt-6.1-sol" }, "request policy", undefined],
+      [{}, metadata, off, undefined],
+      [{}, { ...metadata, dot_tool_confirmation_captcha: "true" }, on, undefined],
+      [{ CUA_REPL_BROWSER_ENV: "training" }, metadata, "", undefined],
+      [{ CUA_REPL_OMIT_CONFIRMATION_POLICY: '{"aeon":true}' }, metadata, "", undefined],
+      [{ CUA_REPL_OMIT_CONFIRMATION_POLICY: '{"aeon":false}' }, { product_sku: "aeon" }, "request policy", undefined],
+      [{ CUA_REPL_CONFIRMATION_POLICY_CONFIG: '{"dot_captcha_off":"configured off"}' }, metadata, "configured off", undefined],
+      [{ CUA_REPL_CONFIRMATION_POLICY_CONFIG: "not json" }, metadata, off, undefined],
+      [{ CUA_REPL_CONFIRMATION_POLICY_CONFIG: dot }, metadata, off, "dot policy"],
+      [{ CUA_REPL_CONFIRMATION_POLICY_CONFIG: dot }, { ...metadata, model: "gpt-next" }, "request policy", "dot policy"],
+      [{ CUA_REPL_CONFIRMATION_POLICY_CONFIG: dot }, { product_sku: "other" }, "request policy", undefined],
+    ]) {
+      const requestMeta = { ...request, "x-codex-turn-metadata": turn };
+      const expected = nativeConfirmation ? `${core}\n${nativeConfirmation}` : core;
+      for (const flag of [undefined, "0", "true"]) {
+        const nodeRepl = { env: { ...env, ...(flag === undefined ? {} : { AUTONOMOUS_CUA: flag }) }, requestMeta };
+        assert.equal(await nativeWithResolver(nodeRepl), expected, JSON.stringify(nodeRepl));
+        const nativeAppended = nativeWithResolver.appendDotPolicy("tools", requestMeta);
+        assert.equal(await patchedWithResolver(nodeRepl), expected, JSON.stringify(nodeRepl));
+        assert.equal(patchedWithResolver.appendDotPolicy("tools", requestMeta), nativeAppended, JSON.stringify(nodeRepl));
+        const dotExpected = nativeDot && turn.model !== "gpt-next" ? `tools\n${nativeDot}` : "tools";
+        assert.equal(nativeAppended, dotExpected, JSON.stringify(nodeRepl));
+      }
+      // Autonomous runs get only the local policy: no request, resolver or dot policy.
+      const fresh = await loadInstalledDocumentation(output, resolver);
+      assert.equal(await fresh({ env: { ...env, AUTONOMOUS_CUA: "1" }, requestMeta }), local, JSON.stringify({ env, turn }));
+      assert.equal(fresh.appendDotPolicy("tools", requestMeta), "tools", JSON.stringify({ env, turn }));
+      const orbit = { env: { ...env, CUA_REPL_BROWSER_ENV: "orbit", AUTONOMOUS_CUA: "1" }, requestMeta };
+      assert.equal(await patchedWithResolver(orbit), core);
+      assert.equal(await nativeWithResolver(orbit), core);
+    }
+    // An autonomous read also clears a dot policy that an earlier read in the same instance recorded.
+    const shared = await loadInstalledDocumentation(output, resolver);
+    const dotMeta = { ...request, "x-codex-turn-metadata": metadata };
+    assert.equal(await shared({ env: { CUA_REPL_CONFIRMATION_POLICY_CONFIG: dot }, requestMeta: dotMeta }), `${core}\n${off}`);
+    assert.equal(shared.appendDotPolicy("tools", dotMeta), "tools\ndot policy");
+    assert.equal(await shared({ env: { CUA_REPL_CONFIRMATION_POLICY_CONFIG: dot, AUTONOMOUS_CUA: "1" }, requestMeta: dotMeta }), local);
+    assert.equal(shared.appendDotPolicy("tools", dotMeta), "tools");
   }
 });

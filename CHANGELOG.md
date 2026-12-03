@@ -2,6 +2,13 @@
 
 Each version records its user-visible changes and material verification limits. GitHub release notes use the corresponding entry. Earlier entries were reconstructed from the published releases and version commits.
 
+## 1.2.16 — 2026-12-03
+
+- Fix the overlay build with ChatGPT desktop `26.1123.101703` (build `33106`). Its CUA documentation module renames the environment and nodeRepl locals to `a` and `l`, folds the omit-policy setting into the `orbit` early return, and records an `aeon`/`orbit` `dot_cua_confirmation_policy` that the new `append_dot_policy` adds to later output. 1.2.15 stopped with "confirmation-policy seam is not unique", so CUA would not start after this update.
+- Pin the 33106 CUA documentation source (SHA-256 `f0d075f8…`) and output (`9ef30b20…`) around one exact insertion before that early return. Autonomous runs outside `orbit` receive the local confirmation policy ahead of the omit-policy setting, the CAPTCHA resolver, `CUA_REPL_CONFIRMATION_POLICY_CONFIG` overrides and request policy, as in 1.2.12, and the insertion clears the recorded dot policy so `append_dot_policy` adds nothing to an autonomous run. Other runs keep the desktop's behavior. Other unknown documentation sources are still refused unless they contain the exact 1.2.9 seam exactly once.
+- The 33106 Browser, Sky, Mac binding and Sky client modules pass the existing transforms unchanged; only the documentation pin is new. The transform version moves to 10, so overlays rebuild once.
+- Validation: the full test suite passed against builds `33106` (staged copy) and `30866`, and a scratch overlay build passed on `33106`. Live relaunch and tool dispatch on 33106 remain unverified until the desktop update installs.
+
 ## 1.2.15 — 2026-12-01
 
 - Allow macOS permission prompts that name T3. On the operator's standing instruction (27 Nov and 1 Dec 2026: "click all 'allow' buttons for T3"), the agent clicks Allow on macOS permission prompts that name T3, t3 or T3 Code: file and folder access, network volumes, Local Network, incoming connections, notifications and background items. On a keychain prompt with no password field it clicks Always Allow. It does this on the same Mac when Sky allows the prompt's app, or through a Screen Sharing window attached to the existing session of another of the operator's Macs. In Screen Sharing it attaches to the existing session only and never logs a user in or out or switches users. It never types a password into a prompt and leaves prompts that do not name T3 untouched.
