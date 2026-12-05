@@ -56,3 +56,19 @@ test("refuses missing or duplicated browser policy seams and bindings", () => {
     assert.throws(() => transformBrowser(core + seam), error);
   }
 });
+
+test("accepts a pinned desktop split entry only byte for byte", async (t) => {
+  const { readFile } = await import("node:fs/promises");
+  const { join } = await import("node:path");
+  const appRoot = process.env.AUTONOMOUS_CUA_TEST_SPLIT_APP_ROOT ?? process.env.AUTONOMOUS_CUA_APP_ROOT ?? "/Applications/ChatGPT.app";
+  let real;
+  try {
+    real = await readFile(join(appRoot, "Contents/Resources/cua_node/lib/node_modules/@oai/browser-desktop/scripts/browser-service.mjs"));
+  } catch (error) {
+    if (error.code !== "ENOENT" || process.env.AUTONOMOUS_CUA_TEST_SPLIT_APP_ROOT) throw error;
+    t.skip("desktop runtime is unavailable");
+    return;
+  }
+  assert.equal(getBrowserCoreRelative(real), "@oai/browser-desktop/scripts/browser-service-core.mjs");
+  assert.throws(() => getBrowserCoreRelative(Buffer.concat([real, Buffer.from(" ")])), /is not a verified split entry/);
+});
