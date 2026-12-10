@@ -2,6 +2,13 @@
 
 Each version records its user-visible changes and material verification limits. GitHub release notes use the corresponding entry. Earlier entries were reconstructed from the published releases and version commits.
 
+## 1.2.18 — 2026-12-10
+
+- Fix the overlay build with ChatGPT desktop `26.1204.51411` (build `36969`). Its Browser entry `browser-service.mjs` is the 33981 split entry with renamed locals only: same size, and identical once identifiers are normalised. Its hash is new, so 1.2.17 stopped with "Browser entry … is not a verified split entry and lacks the monolithic layout", and CUA would not start after this update.
+- Pin the 36969 Browser entry (SHA-256 `83cc02d0…`) to `browser-service-core.mjs`, next to the 29803 and 33981 pins. Other unknown entries are still refused. The Browser core, Sky, Mac binding and Sky client modules of 36969 pass the existing transforms unchanged. 36969 ships `@oai/cua` 0.2.9 and `@oai/cua-repl` 0.1.8 again (33981 had 0.2.8 and 0.1.7), so its CUA documentation module is the already-pinned 33106 source (`f0d075f8…`). Signing identities, entitlements, `cua_node`, the bundled Codex CLI and `CodexComputerUseIPC-5` match 33981; Sky moves to 0.8.3 (service build 1002225). The transform version moves to 12, so overlays rebuild once.
+- The existing real-entry test accepts the 36969 entry when pointed at that build and refuses it after a one-byte change.
+- Validation: the full test suite passed against builds `36969` (staged copy) and `33981` (installed), and scratch overlay builds passed on `36969` (cold and warm) and `33981`. Live relaunch and tool dispatch on 36969 remain unverified until the desktop update installs.
+
 ## 1.2.17 — 2026-12-05
 
 - Fix the overlay build with ChatGPT desktop `26.1201.41126` (build `33981`). Its Browser entry `browser-service.mjs` is still the split layout that lazily imports `./browser-service-core.mjs` and forwards `handleRpc` and `classifyError` to it, but the bundle renamed its locals, added two unused constants and now runs the nodeRepl's `prefetchRequirements` hook after the setup prefetch. Its hash is new, so 1.2.16 stopped with "Browser entry … is not a verified split entry and lacks the monolithic layout", and CUA would not start after this update.
