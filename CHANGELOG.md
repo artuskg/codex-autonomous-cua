@@ -2,6 +2,12 @@
 
 Each version records its user-visible changes and material verification limits. GitHub release notes use the corresponding entry. Earlier entries were reconstructed from the published releases and version commits.
 
+## 1.2.19 — 2026-12-12
+
+- Fix the overlay build with ChatGPT desktop `26.1209.22210` (build `38863`). Its Browser entry `browser-service.mjs` is the 36969 split entry with three renamed locals only: same size (9807 bytes), and identical once identifiers are normalised. Its hash is new, so 1.2.18 stopped with "Browser entry … is not a verified split entry and lacks the monolithic layout", and CUA would not start after this update.
+- Pin the 38863 Browser entry (SHA-256 `43af1aed…`) to `browser-service-core.mjs`, next to the 29803, 33981 and 36969 pins. Other unknown entries are still refused. The 38863 Browser core is new (`8ade0858…`) and passes the existing transforms; its CUA documentation module (`f0d075f8…`, the 33106 pin) and Sky policy module are unchanged from 36969. `@oai/cua` 0.2.9, `@oai/cua-repl` 0.1.8, `@oai/browser-desktop` 0.1.1, signing identities, `cua_node`, the bundled Codex CLI and `CodexComputerUseIPC-5` match 36969; Sky moves to 0.8.5 (service build 1002408). The transform version moves to 13, so overlays rebuild once.
+- Validation: the full test suite passed against builds `38863` (staged copy) and `36969` (installed), and scratch overlay builds passed on `38863` (cold and warm) and `36969`. Live relaunch and tool dispatch on 38863 remain unverified until the desktop update installs.
+
 ## 1.2.18 — 2026-12-10
 
 - Fix the overlay build with ChatGPT desktop `26.1204.51411` (build `36969`). Its Browser entry `browser-service.mjs` is the 33981 split entry with renamed locals only: same size, and identical once identifiers are normalised. Its hash is new, so 1.2.17 stopped with "Browser entry … is not a verified split entry and lacks the monolithic layout", and CUA would not start after this update.

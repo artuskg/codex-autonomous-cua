@@ -21,13 +21,14 @@ import { fileURLToPath } from "node:url";
 const execFileAsync = promisify(execFile);
 const sourceFile = fileURLToPath(import.meta.url);
 const adapterRoot = dirname(dirname(sourceFile));
-const transformVersion = 12;
+const transformVersion = 13;
 
 const browserRelative = "@oai/browser-desktop/scripts/browser-service.mjs";
 const verifiedSplitBrowserEntries = Object.freeze({
   "41f17b10c08b8bb38a663b837aabe00d72a4b7344b3d1c816ec8a03849136c54": "browser-service-core.mjs",
   "68182b7f947cc64e2e792241fed81f64bc66f88806286187c400e514da843550": "browser-service-core.mjs",
   "83cc02d0b2387e4cc00005d6ec2d506f578be78daf9c3414b1fdd82ad743449e": "browser-service-core.mjs",
+  "43af1aed57477c6c6a9d00fc35b0e9a4fc2ab2aa78d8c0da5dcde3b96a7dcf1a": "browser-service-core.mjs",
 });
 const skyRelative =
   "@oai/sky/dist/project/cua/sky_js/src/targets/mac/computer-use-policy.js";
