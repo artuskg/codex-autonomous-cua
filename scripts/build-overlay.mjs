@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 const execFileAsync = promisify(execFile);
 const sourceFile = fileURLToPath(import.meta.url);
 const adapterRoot = dirname(dirname(sourceFile));
-const transformVersion = 13;
+const transformVersion = 14;
 
 const browserRelative = "@oai/browser-desktop/scripts/browser-service.mjs";
 const verifiedSplitBrowserEntries = Object.freeze({
@@ -29,6 +29,7 @@ const verifiedSplitBrowserEntries = Object.freeze({
   "68182b7f947cc64e2e792241fed81f64bc66f88806286187c400e514da843550": "browser-service-core.mjs",
   "83cc02d0b2387e4cc00005d6ec2d506f578be78daf9c3414b1fdd82ad743449e": "browser-service-core.mjs",
   "43af1aed57477c6c6a9d00fc35b0e9a4fc2ab2aa78d8c0da5dcde3b96a7dcf1a": "browser-service-core.mjs",
+  "58d945434321f06516bdcc62ffdcd7399b429067e63df266a6344a823200b042": "browser-service-core.mjs",
 });
 const skyRelative =
   "@oai/sky/dist/project/cua/sky_js/src/targets/mac/computer-use-policy.js";
@@ -268,6 +269,12 @@ export const verifiedCuaDocumentation = Object.freeze({
     seam: 'if(v=null==s?void 0:s.model,c=p?f("dot_cua_confirmation_policy"):void 0,"orbit"===a||_)return"";',
     insertion: 'if("orbit"!==a&&"1"===(null==l?void 0:null==l.env?void 0:l.env.AUTONOMOUS_CUA))return c=void 0,o("confirmations");',
     outputHash: "9ef30b2050ba1978822b395ca860d99d07212904fe242231504d98756b237b6d",
+  }),
+  "226072d1e61e1f2d7e3fa2382cdd1ffcdfba830b556406f6abc4f68ea5337f7d": Object.freeze({
+    build: "26.1212.32238 (41890)",
+    seam: 'if(c=f?a("dot_cua_confirmation_policy"):void 0,!_&&s)return"";',
+    insertion: 'if("orbit"!==d&&"1"===(null==u?void 0:null==u.env?void 0:u.env.AUTONOMOUS_CUA))return c=void 0,o("confirmations");',
+    outputHash: "b05f32a85d19c171ad6f232179c4d76a4ff23f77cb925c84e2aebe95dc5db287",
   }),
 });
 

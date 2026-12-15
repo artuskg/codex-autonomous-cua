@@ -2,6 +2,14 @@
 
 Each version records its user-visible changes and material verification limits. GitHub release notes use the corresponding entry. Earlier entries were reconstructed from the published releases and version commits.
 
+## 1.2.20 — 2026-12-15
+
+- Fix the overlay build with ChatGPT desktop `26.1212.32238` (build `41890`). Its Browser entry `browser-service.mjs` is still the split layout that lazily imports `./browser-service-core.mjs` and forwards `handleRpc` and `classifyError` to it; the bundle renamed its locals and added two constant sets of DevTools method names (10279 bytes, was 9807). Its hash is new, so 1.2.19 stopped with "Browser entry … is not a verified split entry and lacks the monolithic layout", and CUA would not start after this update.
+- Pin the 41890 Browser entry (SHA-256 `58d94543…`) to `browser-service-core.mjs`, next to the 29803, 33981, 36969 and 38863 pins. Other unknown entries are still refused. The 41890 Browser core is new (`5a3fb0e7…`) and passes the existing transforms; the Browser navigation-URL and site-status checks are retained as before.
+- Pin the 41890 CUA documentation module (SHA-256 `226072d1…`). It renames the environment and nodeRepl locals to `d` and `u`, consults the optional resolver before the orbit and training returns, and appends the recorded `dot_cua_confirmation_policy` for every model. The insertion is placed before the dot-policy assignment, as for 33106: autonomous runs get only the local policy (no request, resolver or dot policy), orbit and all non-autonomous runs keep the native result. The pinned output is `b05f32a8…`; other unknown documentation sources are still refused.
+- `@oai/cua` 0.2.9, `@oai/cua-repl` 0.1.8, `@oai/browser-desktop` 0.1.1, the Sky policy module (`d268b3d5…`), the signing team and `CodexComputerUseIPC-5` match 38863; Sky moves to 0.8.6. The transform version moves to 14, so overlays rebuild once.
+- Validation: the full test suite passed against build `41890` (installed; 48 passed, 2 skipped), including native-equivalence tests of the installed 41890 documentation module with its CAPTCHA resolver, and scratch overlay builds passed on `41890` (cold and warm).
+
 ## 1.2.19 — 2026-12-12
 
 - Fix the overlay build with ChatGPT desktop `26.1209.22210` (build `38863`). Its Browser entry `browser-service.mjs` is the 36969 split entry with three renamed locals only: same size (9807 bytes), and identical once identifiers are normalised. Its hash is new, so 1.2.18 stopped with "Browser entry … is not a verified split entry and lacks the monolithic layout", and CUA would not start after this update.
