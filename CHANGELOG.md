@@ -2,6 +2,12 @@
 
 Each version records its user-visible changes and material verification limits. GitHub release notes use the corresponding entry. Earlier entries were reconstructed from the published releases and version commits.
 
+## 1.2.21 — 2026-12-18
+
+- Fix the overlay build with ChatGPT desktop `26.1215.22330` (build `43690`). Its Browser entry `browser-service.mjs` is the 41890 split entry with three renamed locals only: same size (10279 bytes), and identical once identifiers are normalised. Build `42668` still shipped the 41890 entry unchanged. The new hash made 1.2.20 stop with "Browser entry … is not a verified split entry and lacks the monolithic layout", and CUA would not start after this update.
+- Pin the 43690 Browser entry (SHA-256 `fcde7706…`) to `browser-service-core.mjs`, next to the 29803, 33981, 36969, 38863 and 41890 pins. Other unknown entries are still refused. The 43690 Browser core is new (`008ef097…`) and passes the existing transforms; its CUA documentation module (`226072d1…`, the 41890 pin), Sky policy module (`d268b3d5…`), Mac binding and Sky client modules are unchanged from 41890. `@oai/cua` moves to 0.2.10, `@oai/cua-repl` to 0.1.9 and Sky to 0.8.8; `@oai/browser-desktop` 0.1.1, the signing team and `CodexComputerUseIPC-5` are unchanged. The transform version moves to 15, so overlays rebuild once.
+- Validation: the full test suite passed against build `43690` (installed), and scratch overlay builds passed on `43690` (cold and warm).
+
 ## 1.2.20 — 2026-12-15
 
 - Fix the overlay build with ChatGPT desktop `26.1212.32238` (build `41890`). Its Browser entry `browser-service.mjs` is still the split layout that lazily imports `./browser-service-core.mjs` and forwards `handleRpc` and `classifyError` to it; the bundle renamed its locals and added two constant sets of DevTools method names (10279 bytes, was 9807). Its hash is new, so 1.2.19 stopped with "Browser entry … is not a verified split entry and lacks the monolithic layout", and CUA would not start after this update.
