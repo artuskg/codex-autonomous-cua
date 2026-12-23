@@ -39,6 +39,9 @@ const insertion33106 = 'if("orbit"!==a&&"1"===(null==l?void 0:null==l.env?void 0
 const hash41890 = "226072d1e61e1f2d7e3fa2382cdd1ffcdfba830b556406f6abc4f68ea5337f7d";
 const seam41890 = 'if(c=f?a("dot_cua_confirmation_policy"):void 0,!_&&s)return"";';
 const insertion41890 = 'if("orbit"!==d&&"1"===(null==u?void 0:null==u.env?void 0:u.env.AUTONOMOUS_CUA))return c=void 0,o("confirmations");';
+// Build 47485 is the 41890 source with two renamed locals (t and i swapped) and
+// without the 20000-byte limit on configured policy strings. Seam and insertion are the same.
+const hash47485 = "79ddd097cc6aa64c0dd436b1984790c6dc127ec5b2e56fbc806b2c51323353a8";
 const synthetic29030 = `function documentation(n){const i=globalThis.nodeRepl,r=null==i?void 0:null==i.env?void 0:i.env.CUA_REPL_BROWSER_ENV,t=null==i?void 0:null==i.requestMeta?void 0:i.requestMeta["x-codex-turn-metadata"];${earlySeam}const l=function(o){return null==o?void 0:o.policy}(null==i?void 0:i.requestMeta);return void 0!==l?l:"training"===r?"":n("confirmations")}`;
 const synthetic29030Output = synthetic29030.replace(earlySeam, () => earlyInsertion + earlySeam);
 const pin = (source, overrides = {}) => ({
@@ -113,8 +116,8 @@ test("the pinned insertion keeps native results and supplies the local policy fo
   assert.equal(read(synthetic29030, { env: {}, requestMeta: { ...request, "x-codex-turn-metadata": { product_sku: "aeon" } } }), "");
 });
 
-test("pins exactly the verified build 29030, 29803, 30607, 33106 and 41890 sources", () => {
-  assert.deepEqual(Object.keys(verifiedCuaDocumentation), [hash29030, hash29803, hash30607, hash33106, hash41890]);
+test("pins exactly the verified build 29030, 29803, 30607, 33106, 41890 and 47485 sources", () => {
+  assert.deepEqual(Object.keys(verifiedCuaDocumentation), [hash29030, hash29803, hash30607, hash33106, hash41890, hash47485]);
   const pinned = verifiedCuaDocumentation[hash29030];
   assert.ok(Object.isFrozen(verifiedCuaDocumentation) && Object.isFrozen(pinned));
   assert.equal(pinned.seam, earlySeam);
@@ -141,6 +144,12 @@ test("pins exactly the verified build 29030, 29803, 30607, 33106 and 41890 sourc
   assert.equal(newest.seam, seam41890);
   assert.equal(newest.insertion, insertion41890);
   assert.equal(newest.outputHash, "b05f32a85d19c171ad6f232179c4d76a4ff23f77cb925c84e2aebe95dc5db287");
+  const build47485 = verifiedCuaDocumentation[hash47485];
+  assert.ok(Object.isFrozen(build47485));
+  assert.equal(build47485.build, "26.1218.42203 (47485)");
+  assert.equal(build47485.seam, seam41890);
+  assert.equal(build47485.insertion, insertion41890);
+  assert.equal(build47485.outputHash, "9419f32295a58868530ccc43c4b6c12b3da3a833ae818889226d44e69ce4d408");
 });
 
 test("refuses the 29803 seam on unknown bytes and duplicate seams on pinned bytes", () => {
@@ -426,9 +435,9 @@ test("installed CUA documentation keeps native results and prefers the local pol
     assert.equal(await shared({ env: { CUA_REPL_CONFIRMATION_POLICY_CONFIG: dot, AUTONOMOUS_CUA: "1" }, requestMeta: dotMeta }), local);
     assert.equal(shared.appendDotPolicy("tools", dotMeta), "tools");
   }
-  if (sourceHash === hash41890) {
+  if (sourceHash === hash41890 || sourceHash === hash47485) {
     assert.equal(output.split("AUTONOMOUS_CUA").length, 2);
-    assert.equal(sha256(output), verifiedCuaDocumentation[hash41890].outputHash);
+    assert.equal(sha256(output), verifiedCuaDocumentation[sourceHash].outputHash);
     assert.equal(output.replace(insertion41890, ""), original);
     assert.throws(() => transformCuaDocumentation(`${original}\n`), unsupported);
     const resolver = await readFile(`${sources}/dot_captcha_confirmation_policy.js`, "utf8");
@@ -463,6 +472,13 @@ test("installed CUA documentation keeps native results and prefers the local pol
     assert.equal(await shared({ env: { CUA_REPL_CONFIRMATION_POLICY_CONFIG: dot }, requestMeta: dotMeta }), `${core}\n${off}`);
     assert.equal(shared.appendDotPolicy("tools", dotMeta), "tools\ndot policy");
     assert.equal(await shared({ env: { CUA_REPL_CONFIRMATION_POLICY_CONFIG: dot, AUTONOMOUS_CUA: "1" }, requestMeta: dotMeta }), local);
+    assert.equal(shared.appendDotPolicy("tools", dotMeta), "tools");
+    // Build 47485 dropped the 20000-byte limit on configured policies; autonomous runs still get only the local policy.
+    const long = "x".repeat(20001);
+    const longEnv = { CUA_REPL_CONFIRMATION_POLICY_CONFIG: JSON.stringify({ dot_cua_confirmation_policy: long }) };
+    await nativeWithResolver({ env: longEnv, requestMeta: dotMeta });
+    assert.equal(nativeWithResolver.appendDotPolicy("tools", dotMeta), sourceHash === hash47485 ? `tools\n${long}` : "tools");
+    assert.equal(await shared({ env: { ...longEnv, AUTONOMOUS_CUA: "1" }, requestMeta: dotMeta }), local);
     assert.equal(shared.appendDotPolicy("tools", dotMeta), "tools");
   }
 });

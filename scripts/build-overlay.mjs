@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 const execFileAsync = promisify(execFile);
 const sourceFile = fileURLToPath(import.meta.url);
 const adapterRoot = dirname(dirname(sourceFile));
-const transformVersion = 15;
+const transformVersion = 16;
 
 const browserRelative = "@oai/browser-desktop/scripts/browser-service.mjs";
 const verifiedSplitBrowserEntries = Object.freeze({
@@ -276,6 +276,12 @@ export const verifiedCuaDocumentation = Object.freeze({
     seam: 'if(c=f?a("dot_cua_confirmation_policy"):void 0,!_&&s)return"";',
     insertion: 'if("orbit"!==d&&"1"===(null==u?void 0:null==u.env?void 0:u.env.AUTONOMOUS_CUA))return c=void 0,o("confirmations");',
     outputHash: "b05f32a85d19c171ad6f232179c4d76a4ff23f77cb925c84e2aebe95dc5db287",
+  }),
+  "79ddd097cc6aa64c0dd436b1984790c6dc127ec5b2e56fbc806b2c51323353a8": Object.freeze({
+    build: "26.1218.42203 (47485)",
+    seam: 'if(c=f?a("dot_cua_confirmation_policy"):void 0,!_&&s)return"";',
+    insertion: 'if("orbit"!==d&&"1"===(null==u?void 0:null==u.env?void 0:u.env.AUTONOMOUS_CUA))return c=void 0,o("confirmations");',
+    outputHash: "9419f32295a58868530ccc43c4b6c12b3da3a833ae818889226d44e69ce4d408",
   }),
 });
 

@@ -2,6 +2,13 @@
 
 Each version records its user-visible changes and material verification limits. GitHub release notes use the corresponding entry. Earlier entries were reconstructed from the published releases and version commits.
 
+## 1.2.22 — 2026-12-23
+
+- Fix the overlay build with ChatGPT desktop `26.1218.42203` (build `47485`). Its CUA documentation module `create_documentation.js` has a new hash, so 1.2.21 stopped with "CUA request-metadata confirmation-policy seam is not unique", and CUA would not start after this update.
+- Pin the 47485 documentation module (SHA-256 `79ddd097…`). It is the 41890 module with two renamed locals and without the 20000-byte limit on configured policy strings. The seam and the insertion are the same as for 41890: autonomous runs get only the local policy, orbit and all non-autonomous runs keep the native result. The pinned output is `9419f322…`; other unknown documentation sources are still refused.
+- The Browser entry (`fcde7706…`, the 43690 pin) and the Sky policy module (`d268b3d5…`) are unchanged. The Browser core is new (`3ffe582b…`) and passes the existing transforms. `@oai/cua` moves to 0.2.14; `@oai/cua-repl` 0.1.9, `@oai/sky` 0.8.8, `@oai/browser-desktop` 0.1.1, the signing team and `CodexComputerUseIPC-5` are unchanged. The transform version moves to 16, so overlays rebuild once.
+- Validation: the full test suite passed against builds `47485` (staged copy) and `46709` (installed), and scratch overlay builds passed on `47485` (cold and warm) and `46709`. Live relaunch and tool dispatch on 47485 remain unverified until the desktop update installs.
+
 ## 1.2.21 — 2026-12-18
 
 - Fix the overlay build with ChatGPT desktop `26.1215.22330` (build `43690`). Its Browser entry `browser-service.mjs` is the 41890 split entry with three renamed locals only: same size (10279 bytes), and identical once identifiers are normalised. Build `42668` still shipped the 41890 entry unchanged. The new hash made 1.2.20 stop with "Browser entry … is not a verified split entry and lacks the monolithic layout", and CUA would not start after this update.
